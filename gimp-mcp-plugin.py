@@ -2826,6 +2826,22 @@ class MCPPlugin(Gimp.PlugIn):
         Gimp.context_set_paint_mode(Gimp.LayerMode.NORMAL)
 
     @staticmethod
+    def _select_shape(image, shape, operation, x, y, width, height):
+        """Select a rectangle or ellipse with the context's feather off.
+
+        The selection tools feather by their own `feather` argument only, but
+        GIMP also applies the context's feather setting, which call_api code can
+        leave on between calls (#166). `shape` is "rectangle" or "ellipse".
+        """
+        select = image.select_rectangle if shape == "rectangle" else image.select_ellipse
+        Gimp.context_push()
+        try:
+            Gimp.context_set_feather(False)
+            select(operation, x, y, width, height)
+        finally:
+            Gimp.context_pop()
+
+    @staticmethod
     def _pixel_lock(layer):
         """Why layer's pixels are locked, or None: its own lock or a group's.
 
@@ -4722,7 +4738,7 @@ class MCPPlugin(Gimp.PlugIn):
             feather   = self._number(params.get("feather", 0), "feather", lo=0)
             image = self._get_image(image_index)
             op = self._channel_ops_from_string(operation)
-            image.select_rectangle(op, x, y, width, height)
+            self._select_shape(image, "rectangle", op, x, y, width, height)
             if feather > 0:
                 Gimp.Selection.feather(image, feather)
             Gimp.displays_flush()
@@ -4742,7 +4758,7 @@ class MCPPlugin(Gimp.PlugIn):
             feather   = self._number(params.get("feather", 0), "feather", lo=0)
             image = self._get_image(image_index)
             op = self._channel_ops_from_string(operation)
-            image.select_ellipse(op, x, y, width, height)
+            self._select_shape(image, "ellipse", op, x, y, width, height)
             if feather > 0:
                 Gimp.Selection.feather(image, feather)
             Gimp.displays_flush()
@@ -5435,7 +5451,7 @@ class MCPPlugin(Gimp.PlugIn):
                     Gimp.context_set_foreground(fg)
                 Gimp.context_set_stroke_method(Gimp.StrokeMethod.LINE)
                 self._check_ok(Gimp.context_set_line_width(line_width), "Setting the line width")
-                image.select_rectangle(Gimp.ChannelOps.REPLACE, x, y, width, height)
+                self._select_shape(image, "rectangle", Gimp.ChannelOps.REPLACE, x, y, width, height)
                 proc = self._lookup_pdb("gimp-drawable-edit-stroke-selection")
                 cfg = proc.create_config()
                 cfg.set_property("drawable", drawable)
@@ -5480,7 +5496,7 @@ class MCPPlugin(Gimp.PlugIn):
                     Gimp.context_set_foreground(fg)
                 Gimp.context_set_stroke_method(Gimp.StrokeMethod.LINE)
                 self._check_ok(Gimp.context_set_line_width(line_width), "Setting the line width")
-                image.select_ellipse(Gimp.ChannelOps.REPLACE, x, y, width, height)
+                self._select_shape(image, "ellipse", Gimp.ChannelOps.REPLACE, x, y, width, height)
                 proc = self._lookup_pdb("gimp-drawable-edit-stroke-selection")
                 cfg = proc.create_config()
                 cfg.set_property("drawable", drawable)
@@ -5515,7 +5531,7 @@ class MCPPlugin(Gimp.PlugIn):
             image.undo_group_start()
             self._push_paint_context()
             try:
-                image.select_rectangle(Gimp.ChannelOps.REPLACE, x, y, width, height)
+                self._select_shape(image, "rectangle", Gimp.ChannelOps.REPLACE, x, y, width, height)
                 Gimp.context_set_foreground(fg)
                 self._check_ok(Gimp.Drawable.edit_fill(drawable, Gimp.FillType.FOREGROUND),
                                "Filling the region")
@@ -5549,7 +5565,7 @@ class MCPPlugin(Gimp.PlugIn):
             image.undo_group_start()
             self._push_paint_context()
             try:
-                image.select_ellipse(Gimp.ChannelOps.REPLACE, x, y, width, height)
+                self._select_shape(image, "ellipse", Gimp.ChannelOps.REPLACE, x, y, width, height)
                 Gimp.context_set_foreground(fg)
                 self._check_ok(Gimp.Drawable.edit_fill(drawable, Gimp.FillType.FOREGROUND),
                                "Filling the region")
