@@ -209,6 +209,7 @@ def main():
     gimp.context_set_foreground = staticmethod(lambda color: ops.append(f"set_foreground {color}"))
     gimp.context_set_brush_size = staticmethod(lambda size: None)
     gimp.context_set_feather = staticmethod(lambda feather: None)
+    gimp.context_set_antialias = staticmethod(lambda antialias: None)
     gimp.context_set_stroke_method = staticmethod(lambda method: None)
     gimp.context_set_line_width = staticmethod(lambda width: None)
     gimp.StrokeMethod = types.SimpleNamespace(LINE=0)

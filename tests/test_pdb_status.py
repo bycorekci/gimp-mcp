@@ -469,6 +469,10 @@ def install_gi_stub():
             pass
 
         @staticmethod
+        def context_set_antialias(antialias):
+            pass
+
+        @staticmethod
         def context_set_brush_size(size):
             pass
 

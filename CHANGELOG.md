@@ -18,7 +18,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 - `select_rectangle`, `select_ellipse`, `fill_rectangle`, `fill_ellipse`, `draw_rectangle`
   and `draw_ellipse` ignore a feather setting left in GIMP's context by earlier `call_api`
   code (#166). The selection edges were soft, and `select_*`'s own `feather` was applied
-  on top of it.
+  on top of it. The same tools also select with antialias on, so a setting left off no
+  longer leaves jagged ellipse edges.
 
 ## [0.10.0] - 2026-12-06
 

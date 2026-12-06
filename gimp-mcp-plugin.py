@@ -2827,16 +2827,19 @@ class MCPPlugin(Gimp.PlugIn):
 
     @staticmethod
     def _select_shape(image, shape, operation, x, y, width, height):
-        """Select a rectangle or ellipse with the context's feather off.
+        """Select a rectangle or ellipse with the context's feather off and antialias on.
 
         The selection tools feather by their own `feather` argument only, but
         GIMP also applies the context's feather setting, which call_api code can
-        leave on between calls (#166). `shape` is "rectangle" or "ellipse".
+        leave on between calls (#166). Antialias is set on for the same reason:
+        call_api code may have turned it off, which leaves jagged ellipse edges.
+        `shape` is "rectangle" or "ellipse".
         """
         select = image.select_rectangle if shape == "rectangle" else image.select_ellipse
         Gimp.context_push()
         try:
             Gimp.context_set_feather(False)
+            Gimp.context_set_antialias(True)
             select(operation, x, y, width, height)
         finally:
             Gimp.context_pop()
