@@ -346,7 +346,7 @@ metadata = get_image_metadata()
     "width": 1920,
     "height": 1080,
     "base_type": "RGB",
-    "precision": "8-bit integer",
+    "precision": "U8_NON_LINEAR",
     "resolution_x": 72.0,
     "resolution_y": 72.0,
     "is_dirty": true

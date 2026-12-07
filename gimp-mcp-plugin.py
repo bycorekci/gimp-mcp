@@ -1814,27 +1814,24 @@ class MCPPlugin(Gimp.PlugIn):
         except Exception:
             return str(base_type)
 
+    # Gimp.Precision values -> GIMP 3 enum names (the *_GAMMA names of GIMP 2.10 are
+    # *_NON_LINEAR now, and every component type also has a *_PERCEPTUAL variant).
+    _PRECISION_NAMES = {
+        100: "U8_LINEAR", 150: "U8_NON_LINEAR", 175: "U8_PERCEPTUAL",
+        200: "U16_LINEAR", 250: "U16_NON_LINEAR", 275: "U16_PERCEPTUAL",
+        300: "U32_LINEAR", 350: "U32_NON_LINEAR", 375: "U32_PERCEPTUAL",
+        500: "HALF_LINEAR", 550: "HALF_NON_LINEAR", 575: "HALF_PERCEPTUAL",
+        600: "FLOAT_LINEAR", 650: "FLOAT_NON_LINEAR", 675: "FLOAT_PERCEPTUAL",
+        700: "DOUBLE_LINEAR", 750: "DOUBLE_NON_LINEAR", 775: "DOUBLE_PERCEPTUAL",
+    }
+
     def _precision_to_string(self, precision):
-        """Convert GIMP precision enum to readable string."""
+        """Convert GIMP precision enum to its GIMP 3 name, e.g. U8_NON_LINEAR."""
         try:
-            precision_map = {
-                100: "u8",      # Gimp.Precision.U8_LINEAR
-                150: "u8-gamma", # Gimp.Precision.U8_GAMMA  
-                200: "u16",     # Gimp.Precision.U16_LINEAR
-                250: "u16-gamma", # Gimp.Precision.U16_GAMMA
-                300: "u32",     # Gimp.Precision.U32_LINEAR
-                350: "u32-gamma", # Gimp.Precision.U32_GAMMA
-                500: "half",    # Gimp.Precision.HALF_LINEAR
-                550: "half-gamma", # Gimp.Precision.HALF_GAMMA
-                600: "float",   # Gimp.Precision.FLOAT_LINEAR
-                650: "float-gamma", # Gimp.Precision.FLOAT_GAMMA
-                700: "double",  # Gimp.Precision.DOUBLE_LINEAR
-                750: "double-gamma" # Gimp.Precision.DOUBLE_GAMMA
-            }
-            return precision_map.get(int(precision), f"precision-{precision}")
+            return self._PRECISION_NAMES.get(int(precision), f"precision-{precision}")
         except Exception:
             return str(precision)
-            
+
     def _get_layer_type_string(self, layer):
         """Return the layer's pixel type: RGB, RGBA, GRAY, GRAYA, INDEXED or INDEXEDA.
 
