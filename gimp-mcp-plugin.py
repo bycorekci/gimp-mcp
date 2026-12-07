@@ -6145,12 +6145,32 @@ class MCPPlugin(Gimp.PlugIn):
                     # read GIMP's error: delete() is a PDB call too).
                     shadow_layer.delete()
                     raise
+                # The fill and the blur only touch the selected pixels, which
+                # would leave the rest of the shadow as an unblurred copy of
+                # the source (#156). Build it with no selection, then put the
+                # caller's back (combine_masks() copies the mask exactly;
+                # select_item() would apply the context's feather).
                 try:
-                    self._build_drop_shadow(image, shadow_layer, shadow_color,
-                                            offset_x, offset_y, blur_radius, opacity)
+                    saved_sel = None
+                    try:
+                        if not Gimp.Selection.is_empty(image):
+                            saved_sel = self._check_item(image.get_selection().copy(),
+                                                         "Copying the selection")
+                            self._check_ok(Gimp.Selection.none(image), "Clearing the selection")
+                        self._build_drop_shadow(image, shadow_layer, shadow_color,
+                                                offset_x, offset_y, blur_radius, opacity)
+                    finally:
+                        if saved_sel is not None:
+                            try:
+                                self._check_ok(image.get_selection().combine_masks(
+                                    saved_sel, Gimp.ChannelOps.REPLACE, 0, 0),
+                                    "Restoring the selection")
+                            finally:
+                                saved_sel.delete()
                 except Exception:
                     # A step GIMP refuses (e.g. a radius outside the blur's
-                    # range) must not leave a half-made shadow layer behind.
+                    # range, or a selection that can't be copied or cleared)
+                    # must not leave a half-made shadow layer behind.
                     if shadow_layer.is_valid():
                         image.remove_layer(shadow_layer)
                     raise

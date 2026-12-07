@@ -19,6 +19,9 @@ and restart GIMP. If you pin the server to a version, install that version's plu
   to `x`, `y` (#122). It used to report success with the text at (0, 0). The extra
   `gimp-text-layer-set-color` call is gone: the text already takes the foreground color
   `add_text` sets.
+- `apply_drop_shadow` with an active selection no longer leaves the shadow unblurred and
+  unfilled outside the selection (#156). The shadow is built with the selection cleared,
+  and the selection is put back afterwards, also when the shadow fails.
 - `select_rectangle`, `select_ellipse`, `fill_rectangle`, `fill_ellipse`, `draw_rectangle`
   and `draw_ellipse` ignore a feather setting left in GIMP's context by earlier `call_api`
   code (#166). The selection edges were soft, and `select_*`'s own `feather` was applied
