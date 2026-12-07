@@ -5752,23 +5752,18 @@ class MCPPlugin(Gimp.PlugIn):
         except Exception:
             return None
 
-        # Layer is now in the image; swallow offset/color failures so the
-        # caller does not fall through to the PDB fallback and insert a
-        # second layer.
+        # The layer is now in the image, so a failure here must not return
+        # None: the caller would fall back to gimp-text-font and insert a
+        # second layer. Remove this one and raise instead. The text color is
+        # the context foreground, which add_text set before this call.
         try:
-            tl.set_offsets(x, y)
+            self._check_ok(tl.set_offsets(x, y), "Positioning the text layer")
         except Exception:
-            pass
-        try:
-            pdb   = Gimp.get_pdb()
-            cproc = pdb.lookup_procedure("gimp-text-layer-set-color")
-            if cproc:
-                ccfg = cproc.create_config()
-                ccfg.set_property("layer", tl)
-                ccfg.set_property("color", color)
-                cproc.run(ccfg)
-        except Exception:
-            pass
+            try:
+                image.remove_layer(tl)
+            except Exception:
+                pass
+            raise
         return tl
 
     def _create_text_layer_pdb(self, image, text, font_obj, size, x, y):
