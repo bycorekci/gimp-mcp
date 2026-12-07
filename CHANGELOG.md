@@ -19,6 +19,10 @@ and restart GIMP. If you pin the server to a version, install that version's plu
   to `x`, `y` (#122). It used to report success with the text at (0, 0). The extra
   `gimp-text-layer-set-color` call is gone: the text already takes the foreground color
   `add_text` sets.
+- `get_image_metadata` reports `precision` by its GIMP 3 name (`U8_NON_LINEAR`, not
+  `u8-gamma`), and knows the `*_PERCEPTUAL` precisions, which used to come out as
+  `precision-<number>` (#163). `convert_color_mode`'s error for an image that isn't 8-bit
+  non-linear names its precision the same way (`U16_NON_LINEAR`, not `'u16-non-linear'`).
 - `apply_drop_shadow` with an active selection no longer leaves the shadow unblurred and
   unfilled outside the selection (#156). The shadow is built with the selection cleared,
   and the selection is put back afterwards, also when the shadow fails.
