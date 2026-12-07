@@ -6155,29 +6155,30 @@ class MCPPlugin(Gimp.PlugIn):
                 # the source (#156). Build it with no selection, then put the
                 # caller's back (combine_masks() copies the mask exactly;
                 # select_item() would apply the context's feather).
-                saved_sel = None
                 try:
-                    if not Gimp.Selection.is_empty(image):
-                        saved_sel = self._check_item(image.get_selection().copy(),
-                                                     "Copying the selection")
-                        self._check_ok(Gimp.Selection.none(image), "Clearing the selection")
+                    saved_sel = None
                     try:
+                        if not Gimp.Selection.is_empty(image):
+                            saved_sel = self._check_item(image.get_selection().copy(),
+                                                         "Copying the selection")
+                            self._check_ok(Gimp.Selection.none(image), "Clearing the selection")
                         self._build_drop_shadow(image, shadow_layer, shadow_color,
                                                 offset_x, offset_y, blur_radius, opacity)
-                    except Exception:
-                        # A step GIMP refuses (e.g. a radius outside the blur's
-                        # range) must not leave a half-made shadow layer behind.
-                        if shadow_layer.is_valid():
-                            image.remove_layer(shadow_layer)
-                        raise
-                finally:
-                    if saved_sel is not None:
-                        try:
-                            self._check_ok(image.get_selection().combine_masks(
-                                saved_sel, Gimp.ChannelOps.REPLACE, 0, 0),
-                                "Restoring the selection")
-                        finally:
-                            saved_sel.delete()
+                    finally:
+                        if saved_sel is not None:
+                            try:
+                                self._check_ok(image.get_selection().combine_masks(
+                                    saved_sel, Gimp.ChannelOps.REPLACE, 0, 0),
+                                    "Restoring the selection")
+                            finally:
+                                saved_sel.delete()
+                except Exception:
+                    # A step GIMP refuses (e.g. a radius outside the blur's
+                    # range, or a selection that can't be copied or cleared)
+                    # must not leave a half-made shadow layer behind.
+                    if shadow_layer.is_valid():
+                        image.remove_layer(shadow_layer)
+                    raise
             finally:
                 image.undo_group_end()
             Gimp.displays_flush()
