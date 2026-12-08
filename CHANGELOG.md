@@ -15,6 +15,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `gradient_fill` resets the gradient's blend color space too, so a value left in the context by an
+  earlier `call_api` call no longer changes the fill (#145).
 - `set_active_image` returns an error when GIMP refuses to raise the window, instead of
   reporting success (#145).
 - `add_text` returns an error, and removes the new text layer, when GIMP refuses to move it
