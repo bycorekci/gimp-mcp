@@ -1529,7 +1529,8 @@ def crop_to_selection(
     - image_index: Target image index (default 0)
 
     Returns: {status, x, y, width, height}: the selection's bounds that the image
-    was cropped to. With autocrop, only {status, width, height}, the image's new size.
+    was cropped to. With autocrop, only {status, cropped, width, height}: the image's new size,
+    and cropped=False (image left unchanged) when there was nothing to trim.
     """
     try:
         conn = get_gimp_connection()

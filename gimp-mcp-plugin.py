@@ -4465,13 +4465,16 @@ class MCPPlugin(Gimp.PlugIn):
                 if not non_empty:
                     raise ValueError("There is no selection to crop to. Make a selection "
                                      "first, or pass autocrop=true.")
+            if autocrop and not self._autocrop_would_shrink(image):
+                # gimp-image-autocrop marks the image as changed even when
+                # nothing is trimmed, so leave the image alone (#163).
+                return {"status": "success", "results": {
+                    "status": "success", "cropped": False,
+                    "width": image.get_width(), "height": image.get_height()}}
             image.undo_group_start()
             try:
                 if autocrop:
-                    proc = self._lookup_pdb("gimp-image-autocrop")
-                    cfg = proc.create_config()
-                    cfg.set_property("image", image)
-                    self._run_pdb(proc, cfg)
+                    self._run_autocrop(image)
                 else:
                     self._check_ok(image.crop(x2 - x1, y2 - y1, x1, y1), "Cropping the image")
             finally:
@@ -4479,11 +4482,30 @@ class MCPPlugin(Gimp.PlugIn):
             Gimp.displays_flush()
             result = {"status": "success",
                       "width": image.get_width(), "height": image.get_height()}
-            if not autocrop:
+            if autocrop:
+                result["cropped"] = True
+            else:
                 result.update(x=x1, y=y1)
             return {"status": "success", "results": result}
         except Exception as e:
             return {"status": "error", "error": str(e), "traceback": traceback.format_exc()}
+
+    def _run_autocrop(self, image):
+        proc = self._lookup_pdb("gimp-image-autocrop")
+        cfg = proc.create_config()
+        cfg.set_property("image", image)
+        self._run_pdb(proc, cfg)
+
+    def _autocrop_would_shrink(self, image):
+        """Autocrop a copy of the image and report whether its size changed."""
+        probe = image.duplicate()
+        try:
+            self._run_autocrop(probe)
+            return (probe.get_width(), probe.get_height()) != (
+                image.get_width(), image.get_height())
+        finally:
+            if probe.is_valid():
+                probe.delete()
 
     def _crop_to_rect(self, params):
         """Crop image to explicit rectangle."""

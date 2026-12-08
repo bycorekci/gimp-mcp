@@ -15,6 +15,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `crop_to_selection(autocrop=true)` with nothing to trim returns `cropped: false` and leaves
+  the image alone, instead of reporting success and marking the image as changed (#163).
 - `set_active_image` returns an error when GIMP refuses to raise the window, instead of
   reporting success (#145).
 - `add_text` returns an error, and removes the new text layer, when GIMP refuses to move it
