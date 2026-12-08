@@ -8,7 +8,7 @@ from test_pdb_status import install_gi_stub, load_plugin
 class LayerBlendModeTests(unittest.TestCase):
     def setUp(self):
         install_gi_stub()
-        module = load_plugin()
+        module = self.module = load_plugin()
         self.plugin = module.MCPPlugin()
         self.image = Mock()
         self.layer = Mock()
@@ -94,6 +94,31 @@ class LayerBlendModeTests(unittest.TestCase):
                 result = self.plugin._set_layer_properties({"blend_mode": name})
                 self.assertEqual(result["status"], "success")
                 self.layer.set_mode.assert_called_once_with(mode)
+
+    def test_other_layer_modes_are_taken_by_their_nick(self):
+        class Mode:
+            def __init__(self, nick):
+                self.value_nick = nick
+
+        addition, legacy, grain = Mode("addition"), Mode("normal-legacy"), Mode("grain-extract")
+        values = {i: m for i, m in enumerate((addition, legacy, grain))}
+        modes = Mock(NORMAL=object(), MULTIPLY=self.multiply, __enum_values__=values)
+        with patch.object(self.module.Gimp, "LayerMode", modes):
+            for name, mode in (("ADDITION", addition), ("addition", addition),
+                               ("NORMAL_LEGACY", legacy), ("normal-legacy", legacy),
+                               ("Grain Extract", grain)):
+                with self.subTest(name=name):
+                    self.layer.reset_mock()
+                    result = self.plugin._set_layer_properties({"blend_mode": name})
+                    self.assertEqual(result["status"], "success", result)
+                    self.layer.set_mode.assert_called_once_with(mode)
+            # every name _blend_mode_to_string reports for them is taken back
+            for mode in (addition, legacy, grain):
+                name = self.plugin._blend_mode_to_string(mode)
+                self.assertIs(self.plugin._blend_mode_from_string(name), mode)
+            result = self.plugin._set_layer_properties({"blend_mode": "NOPE"})
+            self.assertEqual(result["status"], "error")
+            self.assertIn("Unknown blend_mode 'NOPE'", result["error"])
 
 
 if __name__ == "__main__":

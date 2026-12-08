@@ -5011,11 +5011,24 @@ class MCPPlugin(Gimp.PlugIn):
         """Map blend mode name string to Gimp.LayerMode."""
         MODE_MAP = self._blend_modes()
         name = "_".join(mode_str.upper().replace("-", " ").split())
-        if name not in MODE_MAP:
-            raise ValueError(
-                f"Unknown blend_mode {mode_str!r}. Supported modes: {', '.join(MODE_MAP)}"
-            )
-        return MODE_MAP[name]
+        if name in MODE_MAP:
+            return MODE_MAP[name]
+        # The other Gimp.LayerMode values (ADDITION, SUBTRACT, NORMAL_LEGACY, ...) go by their
+        # nick, the name _blend_mode_to_string reports for them.
+        for value in self._layer_mode_values():
+            nick = getattr(value, "value_nick", None)
+            if nick and nick.upper().replace("-", "_") == name:
+                return value
+        raise ValueError(
+            f"Unknown blend_mode {mode_str!r}. Supported modes: {', '.join(MODE_MAP)}, "
+            "or any other Gimp.LayerMode name (ADDITION, SUBTRACT, DIVIDE, NORMAL_LEGACY, ...)"
+        )
+
+    @staticmethod
+    def _layer_mode_values():
+        """Every Gimp.LayerMode value GIMP defines."""
+        values = getattr(Gimp.LayerMode, "__enum_values__", None)
+        return list(values.values()) if isinstance(values, dict) else []
 
     def _blend_mode_to_string(self, mode):
         """Name of a Gimp.LayerMode, as create_layer/set_layer_properties take it.

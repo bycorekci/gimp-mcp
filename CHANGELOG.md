@@ -15,6 +15,9 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `create_layer`, `set_layer_properties` and the filter tools take every `Gimp.LayerMode` by name
+  (`ADDITION`, `SUBTRACT`, `DIVIDE`, `GRAIN_EXTRACT`, the `*_LEGACY` modes, ...), not only 16 of them,
+  so each `blend_mode` that `list_layers` reports can be set again (#153, #149).
 - `gradient_fill` resets the gradient's blend color space too, so a value left in the context by an
   earlier `call_api` call no longer changes the fill (#145).
 - `add_text`, `new_canvas` and `describe_filter` check whether GIMP accepted the new layer (#208).

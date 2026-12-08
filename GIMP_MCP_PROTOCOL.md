@@ -388,7 +388,8 @@ metadata = get_image_metadata()
 `INDEXEDA`. `RGB` and `RGBA` differ only in the alpha channel, so `RGB` there means "RGB
 without alpha"; `basic.base_type` is the image's color mode (`RGB`, `Grayscale` or `Indexed`)
 and says nothing about alpha. `blend_mode` uses the names `create_layer` and
-`set_layer_properties` take.
+`set_layer_properties` take: 16 common names (`NORMAL`, `HARD_LIGHT`, ...) and GIMP's other
+layer modes by name (`ADDITION`, `SUBTRACT`, `NORMAL_LEGACY`, ...).
 
 #### Using `get_gimp_info()`
 ```python
