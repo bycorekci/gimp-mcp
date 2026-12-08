@@ -3485,6 +3485,9 @@ def close_image(
 
     Unsaved changes are discarded without asking. Pass save_first=True to keep
     them as XCF (export_image flattens by default, so it doesn't keep layers).
+    The XCF goes next to the image's file as <name>.xcf. If that file exists and
+    isn't the image's own file, this fails with an error and the image stays
+    open, unsaved; use save_xcf with another path, then close without save_first.
 
     Parameters:
     - image_index: Index of the image to close (default 0)

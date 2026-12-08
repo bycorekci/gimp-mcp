@@ -7030,11 +7030,22 @@ class MCPPlugin(Gimp.PlugIn):
             image = self._get_image(image_index)
             if save_first:
                 img_file = image.get_file()
-                if img_file:
-                    xcf_path = img_file.get_path().rsplit(".", 1)[0] + ".xcf"
+                own_path = img_file.get_path() if img_file else None
+                if own_path:
+                    xcf_path = own_path.rsplit(".", 1)[0] + ".xcf"
                 else:
                     import tempfile
                     xcf_path = os.path.join(tempfile.gettempdir(), f"gimp_backup_{image.get_id()}.xcf")
+                # Saving over the image's own .xcf is what save_first is for;
+                # any other existing file next to it is somebody else's work (#145).
+                # The temp backup of an image without a file is ours to replace.
+                is_own_file = bool(own_path) and os.path.realpath(own_path) == os.path.realpath(xcf_path)
+                if own_path and os.path.exists(xcf_path) and not is_own_file:
+                    return {"status": "error", "error": (
+                        f"{xcf_path} already exists and isn't this image's own file, so "
+                        "save_first would overwrite it. The image was not saved or closed. "
+                        "Save it under another name with save_xcf, then call close_image "
+                        "without save_first.")}
                 gio_file = Gio.File.new_for_path(xcf_path)
                 proc = self._lookup_pdb("gimp-xcf-save")
                 cfg = proc.create_config()
