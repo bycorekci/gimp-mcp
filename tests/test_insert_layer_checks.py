@@ -61,14 +61,16 @@ class InsertLayerCheckTests(unittest.TestCase):
         self.assertEqual(result["status"], "error", result)
         self.assertIn("Adding the layer to the new canvas", result["error"])
         image.delete.assert_called_once_with()
+        layer.delete.assert_called_once_with()
         layer.fill.assert_not_called()
 
     def test_filter_color_defaults_gives_up_on_a_refused_insert(self):
         image = Mock()
         image.insert_layer.return_value = False
+        layer = Mock()
         drawable_filter = Mock()
         self.patch_gimp(Image=Mock(new=Mock(return_value=image)),
-                        Layer=Mock(new=Mock(return_value=Mock())),
+                        Layer=Mock(new=Mock(return_value=layer)),
                         ImageBaseType=Mock(), ImageType=Mock(), LayerMode=Mock(),
                         DrawableFilter=drawable_filter)
         self.plugin._pspec_kind = Mock(return_value="color")
@@ -77,6 +79,8 @@ class InsertLayerCheckTests(unittest.TestCase):
         pspecs.index.return_value = Mock(name="color")
         self.assertEqual(self.plugin._filter_color_defaults("gegl:x", pspecs), {})
         drawable_filter.new.assert_not_called()
+        layer.delete.assert_called_once_with()
+        image.delete.assert_called_once_with()
 
 
 if __name__ == "__main__":

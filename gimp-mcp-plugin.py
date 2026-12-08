@@ -2327,7 +2327,12 @@ class MCPPlugin(Gimp.PlugIn):
             # Drawable.fill ignores the context's opacity and paint mode, which
             # an earlier call may have changed; edit_fill would blend with them.
             try:
-                self._check_ok(image.insert_layer(layer, None, 0), "Adding the layer to the new canvas")
+                try:
+                    self._check_ok(image.insert_layer(layer, None, 0), "Adding the layer to the new canvas")
+                except Exception:
+                    # Never in the image, so deleting the image won't free it.
+                    layer.delete()
+                    raise
                 if is_transparent(fill):
                     layer.add_alpha()
                     self._check_ok(layer.fill(Gimp.FillType.TRANSPARENT), "Filling the new canvas")
@@ -3633,7 +3638,12 @@ class MCPPlugin(Gimp.PlugIn):
         try:
             layer = Gimp.Layer.new(image, "defaults", 1, 1, Gimp.ImageType.RGBA_IMAGE,
                                    100, Gimp.LayerMode.NORMAL)
-            self._check_ok(image.insert_layer(layer, None, 0), "Adding the layer")
+            try:
+                self._check_ok(image.insert_layer(layer, None, 0), "Adding the layer")
+            except Exception:
+                # Never in the image, so deleting the image won't free it.
+                layer.delete()
+                raise
             filtr = Gimp.DrawableFilter.new(layer, op_name, op_name)
             try:
                 config = filtr.get_config()
