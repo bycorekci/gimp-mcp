@@ -15,6 +15,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `set_active_image` returns an error when GIMP refuses to raise the window, instead of
+  reporting success (#145).
 - `add_text` returns an error, and removes the new text layer, when GIMP refuses to move it
   to `x`, `y` (#122). It used to report success with the text at (0, 0). The extra
   `gimp-text-layer-set-color` call is gone: the text already takes the foreground color
