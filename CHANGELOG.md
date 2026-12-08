@@ -19,6 +19,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
   `add_text` used to report success for a text layer that wasn't in the image; it now returns
   GIMP's error and frees the layer. `new_canvas` returns an error, and deletes the image, instead
   of filling a layer that isn't in it. `describe_filter` no longer builds its filter on such a layer.
+- `set_active_image` returns an error when GIMP refuses to raise the window, instead of
+  reporting success (#145).
 - `add_text` returns an error, and removes the new text layer, when GIMP refuses to move it
   to `x`, `y` (#122). It used to report success with the text at (0, 0). The extra
   `gimp-text-layer-set-color` call is gone: the text already takes the foreground color

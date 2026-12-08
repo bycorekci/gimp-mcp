@@ -6891,7 +6891,7 @@ class MCPPlugin(Gimp.PlugIn):
                     "runs without a display), so it can't be raised from here. Use GIMP's "
                     "Windows menu to switch to it."
                 )}
-            display.present()
+            self._check_ok(display.present(), "Raising the image window")
             Gimp.displays_flush()
             return {"status": "success", "results": {"status": "success", "image_id": image_id}}
         except Exception as e:
