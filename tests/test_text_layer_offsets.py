@@ -43,6 +43,7 @@ class TextLayerOffsetTests(unittest.TestCase):
     def test_failed_positioning_is_an_error_and_removes_the_layer(self):
         self.layer.set_offsets.return_value = False
         result = self.add()
+        self.layer.set_offsets.assert_called_once_with(10, 20)
         self.assertEqual(result["status"], "error", result)
         self.assertIn("Positioning the text layer", result["error"])
         self.image.remove_layer.assert_called_once_with(self.layer)
@@ -51,6 +52,7 @@ class TextLayerOffsetTests(unittest.TestCase):
     def test_successful_positioning_still_succeeds(self):
         self.layer.set_offsets.return_value = True
         result = self.add()
+        self.layer.set_offsets.assert_called_once_with(10, 20)
         self.assertEqual(result["status"], "success", result)
         self.image.remove_layer.assert_not_called()
 

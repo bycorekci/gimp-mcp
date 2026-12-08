@@ -5732,8 +5732,8 @@ class MCPPlugin(Gimp.PlugIn):
             )
         return fields
 
-    def _create_text_layer_native(self, image, text, font_obj, size, x, y, color):
-        """Create a text layer via Gimp.TextLayer.new; color is a Gegl.Color."""
+    def _create_text_layer_native(self, image, text, font_obj, size, x, y):
+        """Create a text layer via Gimp.TextLayer.new."""
         if not hasattr(Gimp, "TextLayer"):
             return None
 
@@ -5822,7 +5822,7 @@ class MCPPlugin(Gimp.PlugIn):
             try:
                 Gimp.context_set_foreground(fg)
                 text_layer = self._create_text_layer_native(
-                    image, text_str, font_obj, size, x, y, fg)
+                    image, text_str, font_obj, size, x, y)
                 if text_layer is None:
                     self._create_text_layer_pdb(
                         image, text_str, font_obj, size, x, y)
