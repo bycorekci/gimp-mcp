@@ -15,6 +15,10 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `add_filter`, `edit_filter` and `list_filters` no longer leak memory in GIMP (#145). Each
+  call leaked two GeglBuffers per filter on the layer, or on a layer inside it for a group
+  (about 5 MB per 30 calls on a 2000×2000 layer), and GIMP printed "GeglBuffers leaked"
+  when it quit.
 - `create_layer`, `set_layer_properties` and the filter tools take every `Gimp.LayerMode` by name
   (`ADDITION`, `SUBTRACT`, `DIVIDE`, `GRAIN_EXTRACT`, the `*_LEGACY` modes, ...), not only 16 of them,
   so each `blend_mode` that `list_layers` reports can be set again (#153, #149).
