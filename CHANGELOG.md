@@ -15,6 +15,8 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 ## [Unreleased]
 
 ### Fixed
+- `gradient_fill` resets the gradient's blend color space too, so a value left in the context by an
+  earlier `call_api` call no longer changes the fill (#145).
 - `add_text`, `new_canvas` and `describe_filter` check whether GIMP accepted the new layer (#208).
   `add_text` used to report success for a text layer that wasn't in the image; it now returns
   GIMP's error and frees the layer. `new_canvas` returns an error, and frees the layer and the image, instead

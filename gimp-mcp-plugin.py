@@ -5684,6 +5684,8 @@ class MCPPlugin(Gimp.PlugIn):
                 # earlier call may have changed.
                 Gimp.context_set_gradient_reverse(False)
                 Gimp.context_set_gradient_repeat_mode(Gimp.RepeatMode.NONE)
+                Gimp.context_set_gradient_blend_color_space(
+                    Gimp.GradientBlendColorSpace.RGB_PERCEPTUAL)
                 # (gradient_type, offset, supersample, supersample_max_depth,
                 #  supersample_threshold, dither, x1, y1, x2, y2)
                 # Returns False when GIMP rejects the fill (e.g. on a layer group).
