@@ -5032,10 +5032,24 @@ class MCPPlugin(Gimp.PlugIn):
             "DISSOLVE":    Gimp.LayerMode.DISSOLVE,
         }
 
-    def _blend_mode_from_string(self, mode_str):
-        """Map blend mode name string to Gimp.LayerMode."""
+    # Gimp.LayerMode values GIMP refuses on a layer: set_mode() returns False, and
+    # Gimp.Layer.new() quietly makes a NORMAL layer. PASS_THROUGH is left out: groups take it.
+    LAYER_REFUSED_MODES = ("BEHIND", "BEHIND_LEGACY", "COLOR_ERASE_LEGACY", "REPLACE", "OVERWRITE")
+
+    def _blend_mode_from_string(self, mode_str, for_layer=False):
+        """Map blend mode name string to Gimp.LayerMode.
+
+        for_layer is True for create_layer and set_layer_properties, which can't take
+        the modes in LAYER_REFUSED_MODES. The filter tools can.
+        """
         MODE_MAP = self._blend_modes()
         name = "_".join(mode_str.upper().replace("-", " ").split())
+        if for_layer and name in self.LAYER_REFUSED_MODES:
+            raise ValueError(
+                f"blend_mode {mode_str!r} can't be used on a layer: GIMP refuses it. "
+                "GIMP_MCP_PROTOCOL.md lists the names a layer takes (under "
+                "\"Blend mode names\")"
+            )
         if name in MODE_MAP:
             return MODE_MAP[name]
         # The other Gimp.LayerMode values (ADDITION, SUBTRACT, NORMAL_LEGACY, ...) go by their
@@ -5046,7 +5060,8 @@ class MCPPlugin(Gimp.PlugIn):
                 return value
         raise ValueError(
             f"Unknown blend_mode {mode_str!r}. Supported modes: {', '.join(MODE_MAP)}, "
-            "or any other Gimp.LayerMode name (ADDITION, SUBTRACT, DIVIDE, NORMAL_LEGACY, ...)"
+            "or any other Gimp.LayerMode name (ADDITION, SUBTRACT, DIVIDE, NORMAL_LEGACY, ...); "
+            "GIMP_MCP_PROTOCOL.md lists them (under \"Blend mode names\")"
         )
 
     @staticmethod
@@ -5093,7 +5108,7 @@ class MCPPlugin(Gimp.PlugIn):
                     return {"status": "error",
                             "error": f"{dimension} must be between 1 and "
                                      f"{Gimp.MAX_IMAGE_SIZE}, got {value}"}
-            mode   = self._blend_mode_from_string(blend_mode)
+            mode   = self._blend_mode_from_string(blend_mode, for_layer=True)
             # The layer type must match the image's base type, or GIMP refuses the insert.
             layer_type = {
                 Gimp.ImageBaseType.RGB:     Gimp.ImageType.RGBA_IMAGE,
@@ -5107,6 +5122,16 @@ class MCPPlugin(Gimp.PlugIn):
             # paint mode.
             layer = Gimp.Layer.new(image, name, width, height, layer_type, opacity, mode)
             try:
+                # Gimp.Layer.new doesn't fail for a mode it can't give a new layer: it makes
+                # a NORMAL layer (PASS_THROUGH), or a different mode (OVERLAY_LEGACY).
+                got_mode = layer.get_mode()
+                if got_mode != mode:
+                    raise ValueError(
+                        f"GIMP created the layer with blend_mode "
+                        f"{self._blend_mode_to_string(got_mode)} instead of "
+                        f"{self._blend_mode_to_string(mode)}, so {blend_mode!r} can't be used "
+                        "in create_layer. Create the layer without it and set the mode with "
+                        "set_layer_properties.")
                 if is_transparent(fill):
                     self._check_ok(layer.fill(Gimp.FillType.TRANSPARENT), "Filling the new layer")
                 else:
@@ -5221,7 +5246,8 @@ class MCPPlugin(Gimp.PlugIn):
             opacity     = params.get("opacity", None)
             blend_mode  = params.get("blend_mode", None)
             visible     = params.get("visible", None)
-            mode = self._blend_mode_from_string(blend_mode) if blend_mode not in (None, "") else None
+            mode = (self._blend_mode_from_string(blend_mode, for_layer=True)
+                    if blend_mode not in (None, "") else None)
             if layer_index is not None:
                 layer_index = self._index(layer_index, "layer_index")
             image = self._get_image(image_index)
@@ -5234,10 +5260,13 @@ class MCPPlugin(Gimp.PlugIn):
                     raise ValueError(f"opacity must be between 0 and 100, got {opacity}")
             image.undo_group_start()
             try:
+                if mode is not None:
+                    # GIMP returns False for a mode this layer can't take (PASS_THROUGH
+                    # on a layer that isn't a group). The mode goes first, so a refusal
+                    # leaves the opacity and visibility unchanged.
+                    self._check_ok(layer.set_mode(mode), "Setting the blend mode")
                 if opacity is not None:
                     layer.set_opacity(opacity)
-                if mode is not None:
-                    layer.set_mode(mode)
                 if visible is not None:
                     layer.set_visible(bool(visible))
             finally:

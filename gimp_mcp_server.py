@@ -1941,7 +1941,10 @@ def create_layer(
       BURN, HARD_LIGHT, SOFT_LIGHT, DIFFERENCE, HUE, SATURATION, COLOR, LUMINOSITY,
       or DISSOLVE, or any other GIMP layer mode by name (ADDITION, SUBTRACT, DIVIDE,
       GRAIN_EXTRACT, NORMAL_LEGACY, ...). Names are case-insensitive and accept spaces or
-      hyphens for underscores.
+      hyphens for underscores. LUMINOSITY means HSV Value; LUMINANCE is GIMP's separate
+      Luminance mode. GIMP_MCP_PROTOCOL.md ("Blend mode names") lists every name. A mode
+      GIMP refuses on a layer (BEHIND, BEHIND_LEGACY, COLOR_ERASE_LEGACY, REPLACE,
+      OVERWRITE) is an error, and so is one GIMP changes on a new layer (PASS_THROUGH).
     - position: 0 or more = index among the image's top-level layers, counted from
       the top (0 = top); a value past the bottom puts the layer at the bottom.
       -1 (default) = directly above the selected layer, inside its group if it is in
@@ -2097,6 +2100,10 @@ def set_layer_properties(
       DISSOLVE, or any other GIMP layer mode by name (ADDITION, SUBTRACT, DIVIDE,
       GRAIN_EXTRACT, NORMAL_LEGACY, ...), including every name list_layers reports.
       Names are case-insensitive and accept spaces or hyphens for underscores.
+      LUMINOSITY means HSV Value; LUMINANCE is GIMP's separate Luminance mode.
+      GIMP_MCP_PROTOCOL.md ("Blend mode names") lists every name. BEHIND, BEHIND_LEGACY,
+      COLOR_ERASE_LEGACY, REPLACE and OVERWRITE are errors on a layer, and PASS_THROUGH
+      works on a layer group only (GIMP's error is returned for any other layer).
       Omit or pass an empty string to leave unchanged.
     - visible: True/False visibility (omit to leave unchanged)
     - image_index: Target image index (default 0)
