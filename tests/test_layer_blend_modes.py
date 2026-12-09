@@ -137,6 +137,8 @@ class LayerBlendModeTests(unittest.TestCase):
             )
         self.assertEqual(result["status"], "error", result)
         self.assertIn("Setting the blend mode failed", result["error"])
+        self.layer.set_mode.assert_called_once()
+        self.assertEqual(self.layer.set_mode.call_args.args[0].value_nick, "pass-through")
         self.layer.set_opacity.assert_not_called()
         self.layer.set_visible.assert_not_called()
         self.image.undo_group_end.assert_called_once()
@@ -158,17 +160,21 @@ class LayerBlendModeTests(unittest.TestCase):
             )
         self.assertEqual(result["status"], "error", result)
         self.assertIn("NORMAL instead of PASS_THROUGH", result["error"])
+        self.assertIs(self.layer_new.call_args.args[-1], pass_through)
         self.layer.delete.assert_called_once()
         self.image.insert_layer.assert_not_called()
 
     def test_layer_tools_reject_the_modes_gimp_refuses_on_layers(self):
-        for name in ("BEHIND", "behind-legacy", "Color Erase Legacy", "REPLACE", "overwrite"):
+        for name in ("BEHIND", "behind-legacy", "Color Erase Legacy", "REPLACE", "overwrite",
+                     "OVERLAY_LEGACY", "overlay-legacy"):
             with self.subTest(name=name):
                 self.layer.reset_mock()
                 self.layer_new.reset_mock()
                 result = self.plugin._set_layer_properties({"blend_mode": name, "opacity": 20})
                 self.assertEqual(result["status"], "error", result)
                 self.assertIn("GIMP_MCP_PROTOCOL.md", result["error"])
+                if "overlay" in name.lower():
+                    self.assertIn("SOFTLIGHT_LEGACY", result["error"])
                 self.assertEqual(self.layer.mock_calls, [])
                 result = self.plugin._create_layer({"width": 32, "height": 32, "blend_mode": name})
                 self.assertEqual(result["status"], "error", result)

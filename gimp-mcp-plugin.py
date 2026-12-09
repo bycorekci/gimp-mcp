@@ -5034,7 +5034,9 @@ class MCPPlugin(Gimp.PlugIn):
 
     # Gimp.LayerMode values GIMP refuses on a layer: set_mode() returns False, and
     # Gimp.Layer.new() quietly makes a NORMAL layer. PASS_THROUGH is left out: groups take it.
-    LAYER_REFUSED_MODES = ("BEHIND", "BEHIND_LEGACY", "COLOR_ERASE_LEGACY", "REPLACE", "OVERWRITE")
+    # OVERLAY_LEGACY is in it because GIMP 3.2 treats it as SOFTLIGHT_LEGACY.
+    LAYER_REFUSED_MODES = ("BEHIND", "BEHIND_LEGACY", "COLOR_ERASE_LEGACY", "OVERLAY_LEGACY",
+                           "REPLACE", "OVERWRITE")
 
     def _blend_mode_from_string(self, mode_str, for_layer=False):
         """Map blend mode name string to Gimp.LayerMode.
@@ -5044,6 +5046,13 @@ class MCPPlugin(Gimp.PlugIn):
         """
         MODE_MAP = self._blend_modes()
         name = "_".join(mode_str.upper().replace("-", " ").split())
+        if for_layer and name == "OVERLAY_LEGACY":
+            raise ValueError(
+                f"blend_mode {mode_str!r} can't be used on a layer: GIMP treats "
+                "OVERLAY_LEGACY as SOFTLIGHT_LEGACY. Use SOFTLIGHT_LEGACY. "
+                "GIMP_MCP_PROTOCOL.md lists the names a layer takes (under "
+                "\"Blend mode names\")"
+            )
         if for_layer and name in self.LAYER_REFUSED_MODES:
             raise ValueError(
                 f"blend_mode {mode_str!r} can't be used on a layer: GIMP refuses it. "
@@ -5123,15 +5132,14 @@ class MCPPlugin(Gimp.PlugIn):
             layer = Gimp.Layer.new(image, name, width, height, layer_type, opacity, mode)
             try:
                 # Gimp.Layer.new doesn't fail for a mode it can't give a new layer: it makes
-                # a NORMAL layer (PASS_THROUGH), or a different mode (OVERLAY_LEGACY).
+                # a NORMAL layer (PASS_THROUGH).
                 got_mode = layer.get_mode()
                 if got_mode != mode:
                     raise ValueError(
                         f"GIMP created the layer with blend_mode "
                         f"{self._blend_mode_to_string(got_mode)} instead of "
                         f"{self._blend_mode_to_string(mode)}, so {blend_mode!r} can't be used "
-                        "in create_layer. Create the layer without it and set the mode with "
-                        "set_layer_properties.")
+                        "in create_layer.")
                 if is_transparent(fill):
                     self._check_ok(layer.fill(Gimp.FillType.TRANSPARENT), "Filling the new layer")
                 else:

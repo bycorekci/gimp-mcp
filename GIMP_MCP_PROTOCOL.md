@@ -406,18 +406,16 @@ with spaces or hyphens for underscores. `list_layers` reports a layer's mode und
   `LUMA_LIGHTEN_ONLY`, `LUMINANCE`, `COLOR_ERASE`, `ERASE`, `MERGE`, `SPLIT`, `LCH_HUE`,
   `LCH_CHROMA`, `LCH_COLOR`, `LCH_LIGHTNESS`.
 - Legacy modes: `NORMAL_LEGACY`, `MULTIPLY_LEGACY`, `SCREEN_LEGACY`,
-  `OVERLAY_LEGACY`, `DIFFERENCE_LEGACY`, `ADDITION_LEGACY`, `SUBTRACT_LEGACY`,
+  `DIFFERENCE_LEGACY`, `ADDITION_LEGACY`, `SUBTRACT_LEGACY`,
   `DARKEN_ONLY_LEGACY`, `LIGHTEN_ONLY_LEGACY`, `HSV_HUE_LEGACY`, `HSV_SATURATION_LEGACY`,
   `HSL_COLOR_LEGACY`, `HSV_VALUE_LEGACY`, `DIVIDE_LEGACY`, `DODGE_LEGACY`, `BURN_LEGACY`,
   `HARDLIGHT_LEGACY`, `SOFTLIGHT_LEGACY`, `GRAIN_EXTRACT_LEGACY`, `GRAIN_MERGE_LEGACY`.
 - `PASS_THROUGH` only works on a layer group. `set_layer_properties` returns GIMP's error for any
   other layer, and `create_layer` returns an error because GIMP would create a `NORMAL` layer.
-- `create_layer` also returns an error when GIMP creates the layer with a different mode than the
-  one asked for (GIMP 3.2 does this for `OVERLAY_LEGACY`, which becomes `SOFTLIGHT_LEGACY`). Create
-  the layer first, then use `set_layer_properties`.
 
 GIMP refuses these modes on a layer, so both tools reject them with an error and leave the image
-alone: `BEHIND`, `BEHIND_LEGACY`, `COLOR_ERASE_LEGACY`, `REPLACE`, `OVERWRITE`. (The filter tools
+alone: `BEHIND`, `BEHIND_LEGACY`, `COLOR_ERASE_LEGACY`, `OVERLAY_LEGACY`, `REPLACE`, `OVERWRITE`. `OVERLAY_LEGACY` is refused
+because GIMP 3.2 treats it as `SOFTLIGHT_LEGACY`; use that. (The filter tools
 take `REPLACE`; see `add_filter`.)
 
 `LUMINOSITY` is HSV Value (`HSV_VALUE`). `LUMINANCE` is GIMP's separate Luminance mode, a
