@@ -24,7 +24,9 @@ class CloseImageSaveFirstTests(unittest.TestCase):
         image = Mock()
         image.get_file.return_value.get_path.return_value = path
         image.get_id.return_value = 7
-        image.is_valid.return_value = False
+        # The image is gone only once delete() has run
+        image.is_valid.return_value = True
+        image.delete.side_effect = lambda: setattr(image.is_valid, "return_value", False)
         self.plugin._get_image = Mock(return_value=image)
         return image
 
@@ -40,19 +42,38 @@ class CloseImageSaveFirstTests(unittest.TestCase):
         image.delete.assert_not_called()
 
     def test_new_xcf_is_saved(self):
-        self._image(os.path.join(self.tmp.name, "photo.png"))
+        image = self._image(os.path.join(self.tmp.name, "photo.png"))
         result = self.plugin._close_image({"save_first": True})
         self.assertEqual(result["status"], "success", result)
         self.plugin._run_pdb.assert_called_once()
+        image.delete.assert_called_once()
 
     def test_images_own_xcf_is_saved_over(self):
         xcf = os.path.join(self.tmp.name, "photo.xcf")
         with open(xcf, "w") as f:
             f.write("old")
-        self._image(xcf)
+        image = self._image(xcf)
         result = self.plugin._close_image({"save_first": True})
         self.assertEqual(result["status"], "success", result)
         self.plugin._run_pdb.assert_called_once()
+        image.delete.assert_called_once()
+
+    def test_hard_link_to_the_xcf_name_is_the_images_own_file(self):
+        # photo.XCF is the same file as photo.xcf, so saving over it is fine
+        xcf = os.path.join(self.tmp.name, "photo.xcf")
+        with open(xcf, "w") as f:
+            f.write("old")
+        upper = os.path.join(self.tmp.name, "photo.XCF")
+        if not os.path.exists(upper):  # on a case-insensitive file system it already does
+            try:
+                os.link(xcf, upper)
+            except OSError as e:
+                self.skipTest(f"hard links not supported: {e}")
+        image = self._image(upper)
+        result = self.plugin._close_image({"save_first": True})
+        self.assertEqual(result["status"], "success", result)
+        self.plugin._run_pdb.assert_called_once()
+        image.delete.assert_called_once()
 
     def test_stale_temp_backup_of_unsaved_image_is_replaced(self):
         # Image ids restart with each GIMP session, so a backup from an earlier session can exist
@@ -65,6 +86,7 @@ class CloseImageSaveFirstTests(unittest.TestCase):
             result = self.plugin._close_image({"save_first": True})
         self.assertEqual(result["status"], "success", result)
         self.plugin._run_pdb.assert_called_once()
+        image.delete.assert_called_once()
 
 
 if __name__ == "__main__":

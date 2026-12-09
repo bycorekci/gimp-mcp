@@ -7057,14 +7057,18 @@ class MCPPlugin(Gimp.PlugIn):
                 img_file = image.get_file()
                 own_path = img_file.get_path() if img_file else None
                 if own_path:
-                    xcf_path = own_path.rsplit(".", 1)[0] + ".xcf"
+                    xcf_path = os.path.splitext(own_path)[0] + ".xcf"
                 else:
                     import tempfile
                     xcf_path = os.path.join(tempfile.gettempdir(), f"gimp_backup_{image.get_id()}.xcf")
                 # Saving over the image's own .xcf is what save_first is for;
                 # any other existing file next to it is somebody else's work (#145).
                 # The temp backup of an image without a file is ours to replace.
-                is_own_file = bool(own_path) and os.path.realpath(own_path) == os.path.realpath(xcf_path)
+                # samefile also sees through hard links and case-insensitive
+                # file systems, where photo.XCF and photo.xcf are one file.
+                is_own_file = (bool(own_path) and os.path.exists(own_path)
+                               and os.path.exists(xcf_path)
+                               and os.path.samefile(own_path, xcf_path))
                 if own_path and os.path.exists(xcf_path) and not is_own_file:
                     return {"status": "error", "error": (
                         f"{xcf_path} already exists and isn't this image's own file, so "
