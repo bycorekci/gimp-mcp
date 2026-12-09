@@ -7095,13 +7095,29 @@ class MCPPlugin(Gimp.PlugIn):
             image_index = self._index(params.get("image_index", 0), "image_index")
             save_first  = bool(params.get("save_first", False))
             image = self._get_image(image_index)
+            saved_path = None
             if save_first:
                 img_file = image.get_file()
-                if img_file:
-                    xcf_path = img_file.get_path().rsplit(".", 1)[0] + ".xcf"
+                own_path = img_file.get_path() if img_file else None
+                if own_path:
+                    xcf_path = os.path.splitext(own_path)[0] + ".xcf"
                 else:
                     import tempfile
                     xcf_path = os.path.join(tempfile.gettempdir(), f"gimp_backup_{image.get_id()}.xcf")
+                # Saving over the image's own .xcf is what save_first is for;
+                # any other existing file next to it is somebody else's work (#145).
+                # The temp backup of an image without a file is ours to replace.
+                # samefile also sees through hard links and case-insensitive
+                # file systems, where photo.XCF and photo.xcf are one file.
+                is_own_file = (bool(own_path) and os.path.exists(own_path)
+                               and os.path.exists(xcf_path)
+                               and os.path.samefile(own_path, xcf_path))
+                if own_path and os.path.exists(xcf_path) and not is_own_file:
+                    return {"status": "error", "error": (
+                        f"{xcf_path} already exists and isn't this image's own file, so "
+                        "save_first would overwrite it. The image was not saved or closed. "
+                        "Save it under another name with save_xcf, then call close_image "
+                        "without save_first.")}
                 gio_file = Gio.File.new_for_path(xcf_path)
                 proc = self._lookup_pdb("gimp-xcf-save")
                 cfg = proc.create_config()
@@ -7109,6 +7125,11 @@ class MCPPlugin(Gimp.PlugIn):
                 cfg.set_property("image", image)
                 cfg.set_property("file", gio_file)
                 self._run_pdb(proc, cfg)
+                saved_path = xcf_path
+            # Once the image is saved, a failure to close it still says where
+            # the file went: nothing else tells the caller, least of all for the
+            # temp backup of an image that had no file.
+            saved_note = f" The image was saved to {saved_path} first." if saved_path else ""
             # image.delete() leaves an image that still has a display open, so
             # close the window the plugin opened first (see _create_display).
             # Deleting an image's last display deletes the image too, so the
@@ -7122,7 +7143,8 @@ class MCPPlugin(Gimp.PlugIn):
                 try:
                     display.delete()
                 except Exception as e:
-                    return {"status": "error", "error": f"Could not close the image's window: {e}",
+                    return {"status": "error",
+                            "error": f"Could not close the image's window: {e}.{saved_note}",
                             "traceback": traceback.format_exc()}
             self._displays.pop(image_id, None)
             if image.is_valid():
@@ -7134,8 +7156,12 @@ class MCPPlugin(Gimp.PlugIn):
                     "Could not close image: it still has an open display not tracked "
                     "by the plugin (e.g. opened in GIMP directly, by call_api code, or "
                     "before this session started). Close the window manually with Ctrl+W."
+                    + saved_note
                 )}
-            return {"status": "success", "results": {"status": "success"}}
+            results = {"status": "success"}
+            if saved_path:
+                results["saved_path"] = saved_path
+            return {"status": "success", "results": results}
         except Exception as e:
             return {"status": "error", "error": str(e), "traceback": traceback.format_exc()}
 

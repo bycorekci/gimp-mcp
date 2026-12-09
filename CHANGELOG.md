@@ -14,6 +14,11 @@ and restart GIMP. If you pin the server to a version, install that version's plu
 
 ## [Unreleased]
 
+### Changed
+- `close_image(save_first=true)` returns `saved_path`, the path of the `.xcf` it saved (#145).
+  An image without a file goes to `gimp_backup_<id>.xcf` in the temp folder, and nothing
+  said so before. When the image is saved but can't be closed, the error names the file.
+
 ### Fixed
 - `add_filter`, `edit_filter` and `list_filters` no longer leak memory in GIMP (#145). Each
   call leaked two GeglBuffers per filter on the layer, or on a layer inside it for a group
@@ -28,6 +33,9 @@ and restart GIMP. If you pin the server to a version, install that version's plu
   returns an error when GIMP creates it with another mode (`PASS_THROUGH` becomes `NORMAL`,
   `OVERLAY_LEGACY` becomes `SOFTLIGHT_LEGACY`). `GIMP_MCP_PROTOCOL.md` lists the names a layer
   takes and says `LUMINOSITY` is HSV Value, not `LUMINANCE`.
+- `close_image(save_first=true)` returns an error, and leaves the image open and unsaved, when
+  `<name>.xcf` already exists and isn't the image's own file. It used to overwrite that file
+  without asking (#145). Saving over the image's own `.xcf` still works.
 - `gradient_fill` resets the gradient's blend color space too, so a value left in the context by an
   earlier `call_api` call no longer changes the fill (#145).
 - `add_text`, `new_canvas` and `describe_filter` check whether GIMP accepted the new layer (#208).
